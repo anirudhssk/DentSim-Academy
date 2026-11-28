@@ -1,0 +1,101 @@
+procedure_type,instrument_selection,procedure_time,over_drill,anesthesia_handling,bleeding_control,warning_counter,performance
+Scaling,7,68,0,5,9,4,100
+Crown Prep,10,41,0,5,8,2,100
+Filling,4,61,3,9,7,2,100
+Crown Prep,7,71,2,4,5,0,100
+Crown Prep,5,67,2,7,7,3,100
+Extraction,4,61,5,5,10,3,100
+Filling,10,21,5,9,5,4,100
+Filling,10,48,5,10,5,0,100
+Filling,9,11,5,9,6,2,100
+Crown Prep,8,12,5,6,5,3,100
+Scaling,6,65,5,7,4,0,100
+Filling,7,68,4,8,8,6,100
+Crown Prep,9,11,2,4,8,3,100
+Extraction,6,11,5,8,7,5,100
+Scaling,6,63,2,7,10,6,100
+Extraction,4,10,2,7,5,7,100
+Scaling,6,28,1,7,4,3,100
+Crown Prep,8,11,4,8,7,2,100
+Root Canal,10,62,5,10,6,1,100
+Scaling,9,53,0,7,7,6,100
+Extraction,6,41,3,9,7,7,100
+Crown Prep,4,79,0,8,5,4,100
+Scaling,8,41,4,7,6,4,100
+Root Canal,5,77,3,9,7,2,100
+Root Canal,10,64,4,10,4,3,100
+Filling,10,84,2,6,4,0,100
+Filling,9,65,3,10,8,3,100
+Extraction,10,26,2,7,6,2,100
+Scaling,6,47,0,8,6,4,100
+Scaling,4,33,0,5,8,3,100
+Filling,10,78,3,7,7,4,100
+Scaling,10,79,3,5,6,6,100
+Scaling,5,20,5,9,4,7,100
+Root Canal,5,25,4,6,4,0,100
+Filling,7,82,5,4,5,6,100
+Crown Prep,8,68,4,10,6,4,100
+Filling,6,79,5,6,7,4,100
+Crown Prep,10,89,2,7,8,1,100
+Root Canal,10,12,3,5,8,1,100
+Extraction,4,29,0,10,7,6,100
+Scaling,7,68,4,5,10,5,100
+Root Canal,8,45,4,8,9,6,100
+Scaling,7,28,0,5,5,1,100
+Extraction,9,76,5,8,8,4,100
+Extraction,8,28,4,9,6,2,100
+Root Canal,10,29,2,10,5,6,100
+Extraction,10,80,3,10,6,4,100
+Crown Prep,8,61,0,4,10,2,100
+Extraction,10,42,3,7,4,2,100
+Scaling,6,49,4,8,5,1,100
+Scaling,8,48,4,4,8,6,100
+Scaling,7,10,0,5,5,3,100
+Scaling,8,20,2,5,5,0,100
+Crown Prep,10,66,1,4,5,1,100
+Filling,6,59,0,10,9,1,100
+Root Canal,6,32,1,5,5,3,100
+Scaling,9,40,5,9,6,0,100
+Extraction,7,51,1,9,4,4,100
+Scaling,5,16,2,4,10,5,100
+Extraction,5,25,5,8,7,6,100
+Extraction,8,69,1,8,5,5,100
+Scaling,9,11,5,4,8,4,100
+Crown Prep,4,10,1,8,5,7,100
+Extraction,8,57,2,10,8,1,100
+Extraction,9,21,1,10,6,0,100
+Scaling,7,78,1,8,8,1,100
+Extraction,7,46,1,9,7,2,100
+Extraction,7,41,0,8,4,1,100
+Scaling,7,18,0,10,8,1,100
+Scaling,7,28,0,6,8,4,100
+Root Canal,9,57,2,7,4,4,100
+Crown Prep,9,89,5,5,7,4,100
+Crown Prep,6,12,4,6,5,5,100
+Extraction,5,29,1,8,8,2,100
+Crown Prep,10,33,1,9,4,7,100
+Extraction,7,63,2,4,6,7,100
+Root Canal,4,42,1,8,4,4,100
+Scaling,10,33,0,9,6,0,100
+Scaling,9,84,4,7,7,5,100
+Scaling,4,81,3,8,5,3,100
+Crown Prep,4,45,1,10,4,0,100
+Root Canal,4,47,0,4,10,6,100
+Crown Prep,6,34,3,9,10,6,100
+Crown Prep,9,27,4,9,9,0,100
+Root Canal,4,75,3,9,8,4,100
+Root Canal,7,63,0,7,7,3,100
+Root Canal,8,44,5,8,4,3,100
+Root Canal,4,89,5,7,10,5,100
+Scaling,6,70,3,5,8,3,100
+Filling,10,50,2,5,10,6,100
+Filling,9,42,3,8,4,2,100
+Root Canal,6,77,1,10,6,4,100
+Filling,4,42,1,7,4,3,100
+Filling,9,23,5,4,9,5,100
+Root Canal,8,30,2,9,4,6,100
+Filling,4,57,0,9,4,2,100
+Crown Prep,6,29,1,8,9,1,100
+Extraction,5,17,5,10,7,1,100
+Extraction,7,16,4,5,4,2,100
+Root Canal,10,76,5,5,9,6,100
