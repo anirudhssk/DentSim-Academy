@@ -96,11 +96,11 @@
   }
 
   const TARGET = {
-    tooth:   { x: ARCH_SLOTS[8].x, y: 0.24, z: ARCH_SLOTS[8].z },
-    gum:     { x: ARCH_SLOTS[8].x, y: 0.56, z: ARCH_SLOTS[8].z + 0.04 },
-    socket:  { x: ARCH_SLOTS[8].x, y: 0.36, z: ARCH_SLOTS[8].z },
-    implant: { x: ARCH_SLOTS[4].x, y: 0.34, z: ARCH_SLOTS[4].z },
-    canal:   { x: ARCH_SLOTS[8].x, y: 0.16, z: ARCH_SLOTS[8].z }
+    tooth:   { x: ARCH_SLOTS[8].x, y: 0.27, z: ARCH_SLOTS[8].z + 0.09 },
+    gum:     { x: ARCH_SLOTS[8].x, y: 0.50, z: ARCH_SLOTS[8].z + 0.11 },
+    socket:  { x: ARCH_SLOTS[8].x, y: 0.36, z: ARCH_SLOTS[8].z + 0.06 },
+    implant: { x: ARCH_SLOTS[4].x, y: 0.34, z: ARCH_SLOTS[4].z + 0.08 },
+    canal:   { x: ARCH_SLOTS[8].x, y: 0.20, z: ARCH_SLOTS[8].z + 0.05 }
   };
 
   const IDEAL_DIR = [-0.18, -0.22, -0.96];
@@ -328,7 +328,8 @@
       new THREE.Vector3(0.94, yBase, -0.78)
     ];
     const curve = new THREE.CatmullRomCurve3(gumPts, false, 'catmullrom', 0.5);
-    const geo = new THREE.TubeGeometry(curve, tubularSegs, 0.21, radialSegs, false);
+    const gumRadius = 0.118;
+    const geo = new THREE.TubeGeometry(curve, tubularSegs, gumRadius, radialSegs, false);
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
 
@@ -353,16 +354,16 @@
 
       const dy = y - yBase;
       const towardCrown = isUpper ? dy < 0 : dy > 0;
-      const crownFactor = Math.max(0, Math.min(1, (isUpper ? -dy : dy) / 0.21));
-      const baseFactor  = Math.max(0, Math.min(1, (isUpper ? dy : -dy) / 0.21));
+      const crownFactor = Math.max(0, Math.min(1, (isUpper ? -dy : dy) / gumRadius));
+      const baseFactor  = Math.max(0, Math.min(1, (isUpper ? dy : -dy) / gumRadius));
 
       if (towardCrown) {
         // Scalloped gingival margin hugging every tooth neck
-        y += (isUpper ? 1 : -1) * papilla * 0.036 * crownFactor;
-        y += (isUpper ? 1 : -1) * 0.03 * crownFactor;
+        y += (isUpper ? 1 : -1) * papilla * 0.024 * crownFactor;
+        y += (isUpper ? 1 : -1) * 0.015 * crownFactor;
       } else {
         // Rounded alveolar ridge / mandibular base
-        y += (isUpper ? 0.07 : -0.09) * baseFactor;
+        y += (isUpper ? 0.04 : -0.05) * baseFactor;
       }
 
       if (crownFactor > 0.6) {
@@ -652,14 +653,16 @@
       this._buildFace();
 
       this.targetRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.22, 0.018, 8, 32),
-        new THREE.MeshBasicMaterial({ color: 0x39d98a, transparent: true, opacity: 0.95 })
+        new THREE.TorusGeometry(0.18, 0.02, 10, 32),
+        new THREE.MeshBasicMaterial({ color: 0x39d98a, transparent: true, opacity: 0.95, depthTest: false })
       );
+      this.targetRing.renderOrder = 10;
       this.scene.add(this.targetRing);
       this.targetCore = new THREE.Mesh(
         new THREE.SphereGeometry(0.035, 12, 8),
-        new THREE.MeshBasicMaterial({ color: 0x9dffcf })
+        new THREE.MeshBasicMaterial({ color: 0x9dffcf, depthTest: false })
       );
+      this.targetCore.renderOrder = 11;
       this.scene.add(this.targetCore);
 
       const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -717,7 +720,7 @@
           const crownGeo = createAnatomicalCrown(spec, isUpper);
           const crown = new THREE.Mesh(crownGeo, enamel);
           // Seat cervical neck cleanly inside the scalloped gum margin
-          crown.position.y = isUpper ? -0.13 : 0.13;
+          crown.position.y = isUpper ? -0.07 : 0.07;
           tooth.add(crown);
 
           if (isUpper && i === 8) {
