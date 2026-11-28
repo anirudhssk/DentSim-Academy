@@ -22,45 +22,85 @@
 
   const TOOTH_SPECS = [
     // Left side (distal to mesial): i = 0..6
-    { kind: 'molar2', w: 0.160, d: 0.150, h: 0.25, roots: 2 },
-    { kind: 'molar1', w: 0.170, d: 0.155, h: 0.26, roots: 2 },
-    { kind: 'premolar2', w: 0.122, d: 0.125, h: 0.27, roots: 1 },
-    { kind: 'premolar1', w: 0.120, d: 0.122, h: 0.28, roots: 1 },
-    { kind: 'canine', w: 0.115, d: 0.118, h: 0.30, roots: 1 },
-    { kind: 'lateral', w: 0.100, d: 0.095, h: 0.28, roots: 1 },
-    { kind: 'central', w: 0.115, d: 0.098, h: 0.29, roots: 1 },
+    { kind: 'molar2',    w: 0.148, d: 0.145, h: 0.22, roots: 2 },
+    { kind: 'molar1',    w: 0.158, d: 0.152, h: 0.23, roots: 2 },
+    { kind: 'premolar2', w: 0.112, d: 0.118, h: 0.25, roots: 1 },
+    { kind: 'premolar1', w: 0.112, d: 0.116, h: 0.26, roots: 1 },
+    { kind: 'canine',    w: 0.110, d: 0.112, h: 0.29, roots: 1 },
+    { kind: 'lateral',   w: 0.096, d: 0.090, h: 0.27, roots: 1 },
+    { kind: 'central',   w: 0.112, d: 0.094, h: 0.28, roots: 1 },
     // Right side (mesial to distal): i = 7..13
-    { kind: 'central', w: 0.115, d: 0.098, h: 0.29, roots: 1 },
-    { kind: 'lateral', w: 0.100, d: 0.095, h: 0.28, roots: 1 },
-    { kind: 'canine', w: 0.115, d: 0.118, h: 0.30, roots: 1 },
-    { kind: 'premolar1', w: 0.120, d: 0.122, h: 0.28, roots: 1 },
-    { kind: 'premolar2', w: 0.122, d: 0.125, h: 0.27, roots: 1 },
-    { kind: 'molar1', w: 0.170, d: 0.155, h: 0.26, roots: 2 },
-    { kind: 'molar2', w: 0.160, d: 0.150, h: 0.25, roots: 2 }
+    { kind: 'central',   w: 0.112, d: 0.094, h: 0.28, roots: 1 },
+    { kind: 'lateral',   w: 0.096, d: 0.090, h: 0.27, roots: 1 },
+    { kind: 'canine',    w: 0.110, d: 0.112, h: 0.29, roots: 1 },
+    { kind: 'premolar1', w: 0.112, d: 0.116, h: 0.26, roots: 1 },
+    { kind: 'premolar2', w: 0.112, d: 0.118, h: 0.25, roots: 1 },
+    { kind: 'molar1',    w: 0.158, d: 0.152, h: 0.23, roots: 2 },
+    { kind: 'molar2',    w: 0.148, d: 0.145, h: 0.22, roots: 2 }
   ];
 
-  // Pack teeth contiguously from the midline outward with natural ~0.008 proximal contact spacing
-  const ARCH_XS = (function () {
-    const xs = new Array(14);
-    const gap = 0.008;
-    let cursor = 0.004;
+  // True U-shaped dental arch curve (Catmull-Rom spline from left 2nd molar around anterior to right 2nd molar)
+  const ARCH_CTRL_PTS = [
+    new THREE.Vector3(-0.92, 0, -0.58),
+    new THREE.Vector3(-0.88, 0, -0.15),
+    new THREE.Vector3(-0.78, 0,  0.34),
+    new THREE.Vector3(-0.56, 0,  0.76),
+    new THREE.Vector3(-0.26, 0,  1.00),
+    new THREE.Vector3( 0.00, 0,  1.07),
+    new THREE.Vector3( 0.26, 0,  1.00),
+    new THREE.Vector3( 0.56, 0,  0.76),
+    new THREE.Vector3( 0.78, 0,  0.34),
+    new THREE.Vector3( 0.88, 0, -0.15),
+    new THREE.Vector3( 0.92, 0, -0.58)
+  ];
+  const U_ARCH_CURVE = new THREE.CatmullRomCurve3(ARCH_CTRL_PTS, false, 'catmullrom', 0.5);
+  const U_ARCH_LEN = U_ARCH_CURVE.getLength();
+
+  // Compute exact arc-length positions for all 14 teeth so adjacent teeth touch with ZERO gaps
+  const ARCH_SLOTS = (function () {
+    const slots = new Array(14);
+    const contactOverlap = 0.008; // slight proximal contact overlap so zero gap is visible
+    const midS = 0.5 * U_ARCH_LEN;
+
+    // Right side (i = 7..13) from midline outward
+    let sRight = midS;
     for (let i = 7; i < 14; i++) {
-      cursor += TOOTH_SPECS[i].w;
-      xs[i] = cursor;
-      xs[13 - i] = -cursor;
-      cursor += TOOTH_SPECS[i].w + gap;
+      const halfW = TOOTH_SPECS[i].w * 0.96;
+      sRight += halfW;
+      const u = Math.max(0.02, Math.min(0.98, sRight / U_ARCH_LEN));
+      const pt = U_ARCH_CURVE.getPointAt(u);
+      const tan = U_ARCH_CURVE.getTangentAt(u);
+      slots[i] = { x: pt.x, z: pt.z, rotY: Math.atan2(-tan.z, tan.x), u: u };
+      sRight += halfW - contactOverlap;
     }
-    return xs;
+
+    // Left side (i = 6..0) from midline outward (mirrored)
+    let sLeft = midS;
+    for (let i = 6; i >= 0; i--) {
+      const halfW = TOOTH_SPECS[i].w * 0.96;
+      sLeft -= halfW;
+      const u = Math.max(0.02, Math.min(0.98, sLeft / U_ARCH_LEN));
+      const pt = U_ARCH_CURVE.getPointAt(u);
+      const tan = U_ARCH_CURVE.getTangentAt(u);
+      slots[i] = { x: pt.x, z: pt.z, rotY: Math.atan2(-tan.z, tan.x), u: u };
+      sLeft -= halfW - contactOverlap;
+    }
+
+    return slots;
   })();
 
-  function archZAt(x) { return 0.9 - 0.35 * x * x; }
+  function archZAt(x) {
+    // Approximate z on U-arch for legacy callers
+    const t = Math.min(1, Math.abs(x) / 0.92);
+    return 1.07 - 1.65 * Math.pow(t, 2.2);
+  }
 
   const TARGET = {
-    tooth: { x: ARCH_XS[8], y: 0.34, z: archZAt(ARCH_XS[8]) },
-    gum: { x: ARCH_XS[8], y: 0.64, z: archZAt(ARCH_XS[8]) + 0.04 },
-    socket: { x: ARCH_XS[8], y: 0.48, z: archZAt(ARCH_XS[8]) },
-    implant: { x: ARCH_XS[5], y: 0.46, z: archZAt(ARCH_XS[5]) },
-    canal: { x: ARCH_XS[8], y: 0.24, z: archZAt(ARCH_XS[8]) }
+    tooth:   { x: ARCH_SLOTS[8].x, y: 0.24, z: ARCH_SLOTS[8].z },
+    gum:     { x: ARCH_SLOTS[8].x, y: 0.56, z: ARCH_SLOTS[8].z + 0.04 },
+    socket:  { x: ARCH_SLOTS[8].x, y: 0.36, z: ARCH_SLOTS[8].z },
+    implant: { x: ARCH_SLOTS[4].x, y: 0.34, z: ARCH_SLOTS[4].z },
+    canal:   { x: ARCH_SLOTS[8].x, y: 0.16, z: ARCH_SLOTS[8].z }
   };
 
   const IDEAL_DIR = [-0.18, -0.22, -0.96];
@@ -276,25 +316,26 @@
     return rootGroup;
   }
 
-  function createSculptedGum(arch, archZFn, toothXs) {
-    const isUpper = arch === 1;
-    const yBase = isUpper ? 0.56 : -0.56;
-    const radialSegs = 20;
-    const tubularSegs = 96;
-    const points = [];
-    const halfSpan = Math.abs(ARCH_XS[13]) + 0.24;
-    for (let i = 0; i <= 40; i++) {
-      const x = -halfSpan + (2 * halfSpan * i) / 40;
-      points.push(new THREE.Vector3(x, yBase, archZFn(x)));
-    }
-    const curve = new THREE.CatmullRomCurve3(points);
-    const geo = new THREE.TubeGeometry(curve, tubularSegs, 0.18, radialSegs, false);
+  function createSculptedGum(isUpper, toothSlots) {
+    const yBase = isUpper ? 0.50 : -0.50;
+    const radialSegs = 24;
+    const tubularSegs = 112;
+
+    // Extend the U-arch slightly past the 2nd molars for retromolar pad / tuberosity
+    const gumPts = [
+      new THREE.Vector3(-0.94, yBase, -0.78),
+      ...ARCH_CTRL_PTS.map((p) => new THREE.Vector3(p.x, yBase, p.z)),
+      new THREE.Vector3(0.94, yBase, -0.78)
+    ];
+    const curve = new THREE.CatmullRomCurve3(gumPts, false, 'catmullrom', 0.5);
+    const geo = new THREE.TubeGeometry(curve, tubularSegs, 0.21, radialSegs, false);
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
 
-    const colMucosa = new THREE.Color(isUpper ? '#a94b5a' : '#943e4d');  // deeper vascular mucosa
-    const colAttached = new THREE.Color(isUpper ? '#d47482' : '#c46473'); // healthy pink attached gingiva
-    const colMargin = new THREE.Color(isUpper ? '#e59aa4' : '#d68a94');   // pale coral gingival margin
+    // Coral-pink gum palette matching the reference 3D jaw model
+    const colMucosa   = new THREE.Color(isUpper ? '#c85858' : '#c25454');
+    const colAttached = new THREE.Color(isUpper ? '#df7573' : '#d96e6c');
+    const colMargin   = new THREE.Color(isUpper ? '#ee9a96' : '#ea938f');
     const tmpCol = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -302,34 +343,36 @@
       let y = pos.getY(i);
       let z = pos.getZ(i);
 
-      // Compute scalloped interdental papillae wave along tooth positions
+      // Compute scalloped interdental papillae wave along tooth slots
       let papilla = 0;
-      for (let t = 0; t < toothXs.length; t++) {
-        const dx = x - toothXs[t];
-        papilla -= Math.exp(-(dx * dx) / 0.012);
+      for (let t = 0; t < toothSlots.length; t++) {
+        const dx = x - toothSlots[t].x;
+        const dz = z - toothSlots[t].z;
+        papilla -= Math.exp(-(dx * dx + dz * dz) / 0.011);
       }
+
       const dy = y - yBase;
-      // Crown-facing side of the gum is DOWN (-y) for upper, UP (+y) for lower
       const towardCrown = isUpper ? dy < 0 : dy > 0;
-      const crownFactor = Math.max(0, Math.min(1, (isUpper ? -dy : dy) / 0.18));
+      const crownFactor = Math.max(0, Math.min(1, (isUpper ? -dy : dy) / 0.21));
+      const baseFactor  = Math.max(0, Math.min(1, (isUpper ? dy : -dy) / 0.21));
 
       if (towardCrown) {
-        // Sculpt scalloped gumline around each tooth neck
-        y += (isUpper ? 1 : -1) * papilla * 0.038 * crownFactor;
-        y += (isUpper ? 1 : -1) * 0.025 * crownFactor;
+        // Scalloped gingival margin hugging every tooth neck
+        y += (isUpper ? 1 : -1) * papilla * 0.036 * crownFactor;
+        y += (isUpper ? 1 : -1) * 0.03 * crownFactor;
       } else {
-        // Flare slightly into mucobuccal fold
-        z += (z - archZFn(x)) * 0.14;
+        // Rounded alveolar ridge / mandibular base
+        y += (isUpper ? 0.07 : -0.09) * baseFactor;
       }
 
-      if (crownFactor > 0.65) {
-        tmpCol.copy(colAttached).lerp(colMargin, (crownFactor - 0.65) / 0.35);
+      if (crownFactor > 0.6) {
+        tmpCol.copy(colAttached).lerp(colMargin, (crownFactor - 0.6) / 0.4);
       } else {
-        tmpCol.copy(colMucosa).lerp(colAttached, crownFactor / 0.65);
+        tmpCol.copy(colMucosa).lerp(colAttached, crownFactor / 0.6);
       }
 
       pos.setXYZ(i, x, y, z);
-      colors[i * 3] = tmpCol.r;
+      colors[i * 3]     = tmpCol.r;
       colors[i * 3 + 1] = tmpCol.g;
       colors[i * 3 + 2] = tmpCol.b;
     }
@@ -338,12 +381,61 @@
     geo.computeVertexNormals();
     const mat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.42,
+      roughness: 0.36,
       metalness: 0.0,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.22
+      clearcoat: 0.68,
+      clearcoatRoughness: 0.24
     });
     return new THREE.Mesh(geo, mat);
+  }
+
+  function createTongueMesh() {
+    const geo = new THREE.SphereGeometry(1, 36, 26);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const colTip   = new THREE.Color('#e36f71');
+    const colBody  = new THREE.Color('#cf585c');
+    const colSulcus = new THREE.Color('#b64348');
+    const tmpCol = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      // Taper toward the anterior tip (z > 0)
+      const zNorm = (z + 1) * 0.5; // 0 at back, 1 at tip
+      const widthTaper = 1.0 - 0.38 * Math.pow(Math.max(0, z), 1.6);
+      x *= widthTaper;
+
+      // Flatten bottom, dome top with median longitudinal sulcus (groove)
+      if (y < 0) y *= 0.45;
+      if (y > 0) {
+        const sulcus = 0.22 * Math.exp(-(x * x) * 16.0) * Math.exp(-Math.pow(z - 0.1, 2) * 1.4);
+        y = y * 0.92 - sulcus;
+      }
+
+      const sulcusBlend = Math.exp(-(x * x) * 14.0) * (y > 0 ? 1 : 0);
+      tmpCol.copy(colBody).lerp(colTip, Math.max(0, z) * 0.65);
+      tmpCol.lerp(colSulcus, sulcusBlend * 0.55);
+
+      pos.setXYZ(i, x * 0.66, y * 0.26, z * 0.88);
+      colors[i * 3]     = tmpCol.r;
+      colors[i * 3 + 1] = tmpCol.g;
+      colors[i * 3 + 2] = tmpCol.b;
+    }
+
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return new THREE.Mesh(
+      geo,
+      new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        roughness: 0.42,
+        clearcoat: 0.62,
+        clearcoatRoughness: 0.26
+      })
+    );
   }
 
   function v3(point) { return new THREE.Vector3(point.x, point.y, point.z); }
@@ -449,12 +541,15 @@
       this.pointerWorld = new THREE.Vector3();
       this.lastPointerWorld = null;
       this.toolDir = new THREE.Vector3(0, 0, -1);
-      this.radius = 4.2;
-      this.theta = 0.22;
-      this.phi = 1.24;
-      this.viewTarget = new THREE.Vector3(0, 0, 0);
+      this.radius = 3.85;
+      this.theta = 0.34;
+      this.phi = 1.32;
+      this.viewTarget = new THREE.Vector3(0, -0.05, 0.12);
       this.desiredTarget = this.viewTarget.clone();
       this.desiredRadius = this.radius;
+      this.mouthOpen = true;
+      this.jawAngle = 0.46;
+      this.targetJawAngle = 0.46;
       this.equipped = null;
       this.orbiting = false;
       this.acting = false;
@@ -492,7 +587,7 @@
         '<div class="sim-shell">' +
           '<div class="sim-header">' +
             '<div><div class="sim-eyebrow">SIMULATION LAB</div><h2>' + this.esc(def.title) + '</h2><p>' + this.esc(def.subtitle) + '</p></div>' +
-            '<div class="sim-header-right"><div class="sim-timer">⏱ <span id="sim-time">00:00</span></div><button class="btn primary" id="sim-finish">End &amp; evaluate</button><button class="btn ghost" id="sim-exit">Exit lab</button></div>' +
+            '<div class="sim-header-right"><button class="btn jaw-btn" id="sim-jaw-toggle">👄 Close mouth</button><div class="sim-timer">⏱ <span id="sim-time">00:00</span></div><button class="btn primary" id="sim-finish">End &amp; evaluate</button><button class="btn ghost" id="sim-exit">Exit lab</button></div>' +
           '</div>' +
           '<div class="sim-grid">' +
             '<aside class="sim-panel sim-carrier">' +
@@ -534,21 +629,21 @@
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.08;
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color('#0c1a23');
-      this.scene.fog = new THREE.Fog('#0c1a23', 8, 16);
-      this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+      this.scene.background = new THREE.Color('#eff3f6');
+      this.scene.fog = new THREE.Fog('#eff3f6', 10, 20);
+      this.camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
 
-      this.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-      const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x2c3a44, 0.85);
+      this.scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xd8e2e8, 0.85);
       this.scene.add(hemi);
-      const key = new THREE.DirectionalLight(0xfffaf2, 1.85);
-      key.position.set(2.2, 4.5, 5.2);
+      const key = new THREE.DirectionalLight(0xfffdf9, 1.45);
+      key.position.set(2.5, 4.8, 5.5);
       this.scene.add(key);
-      const rim = new THREE.DirectionalLight(0xd9efff, 0.95);
-      rim.position.set(-2.5, 2.0, -3.5);
+      const rim = new THREE.DirectionalLight(0xeef6ff, 0.85);
+      rim.position.set(-2.8, 2.2, -3.5);
       this.scene.add(rim);
-      const fill = new THREE.PointLight(0x7fd7d0, 0.85);
-      fill.position.set(-3, 0.8, 3.2);
+      const fill = new THREE.PointLight(0xfff5ee, 0.65);
+      fill.position.set(-2.5, 0.5, 3.6);
       this.scene.add(fill);
 
       this.oral = new THREE.Group();
@@ -583,73 +678,90 @@
     _buildMouth() {
       const enamel = new THREE.MeshPhysicalMaterial({
         vertexColors: true,
-        roughness: 0.16,
-        metalness: 0.02,
-        clearcoat: 0.88,
-        clearcoatRoughness: 0.12,
+        roughness: 0.14,
+        metalness: 0.01,
+        clearcoat: 0.90,
+        clearcoatRoughness: 0.10,
         ior: 1.55
       });
-      const rootMat = new THREE.MeshStandardMaterial({ color: 0xd8c39c, roughness: 0.58, metalness: 0.02 });
 
+      this.upperJaw = new THREE.Group();
+      this.oral.add(this.upperJaw);
+
+      // TMJ hinge pivot at posterior condyle position
+      this.jawPivot = new THREE.Group();
+      this.jawPivot.position.set(0, 0.22, -0.96);
+      this.jawPivot.rotation.x = this.jawAngle;
+      this.oral.add(this.jawPivot);
+
+      this.lowerJaw = new THREE.Group();
+      this.lowerJaw.position.set(0, -0.22, 0.96);
+      this.jawPivot.add(this.lowerJaw);
+
+      // Build upper and lower U-shaped gums + all 14 teeth per arch with zero gaps
       for (const arch of [1, -1]) {
         const isUpper = arch === 1;
-        const yBase = isUpper ? 0.56 : -0.56;
-        const toothXs = [];
-        for (let i = 0; i < 14; i++) {
-          if (isUpper && i === 5) continue;
-          toothXs.push(ARCH_XS[i]);
-        }
+        const yBase = isUpper ? 0.50 : -0.50;
+        const targetGroup = isUpper ? this.upperJaw : this.lowerJaw;
 
-        const gum = createSculptedGum(arch, (v) => this._archZ(v), toothXs);
-        this.oral.add(gum);
+        const gum = createSculptedGum(isUpper, ARCH_SLOTS);
+        targetGroup.add(gum);
 
         for (let i = 0; i < 14; i++) {
-          if (isUpper && i === 5) continue; // edentulous implant site
-          const x = ARCH_XS[i];
-          const z = this._archZ(x);
+          const slot = ARCH_SLOTS[i];
           const spec = TOOTH_SPECS[i];
           const tooth = new THREE.Group();
-          tooth.position.set(x, yBase, z);
-          tooth.rotation.y = Math.atan2(0.7 * x, 1);
+          tooth.position.set(slot.x, yBase, slot.z);
+          tooth.rotation.y = slot.rotY;
 
           const crownGeo = createAnatomicalCrown(spec, isUpper);
           const crown = new THREE.Mesh(crownGeo, enamel);
-          // Neck sits at the scalloped gum margin; full solid crown emerges into the mouth
-          crown.position.y = isUpper ? -0.10 : 0.10;
+          // Seat cervical neck cleanly inside the scalloped gum margin
+          crown.position.y = isUpper ? -0.13 : 0.13;
           tooth.add(crown);
-
-          const roots = createAnatomicalRoot(spec, isUpper, rootMat);
-          // Roots are tucked inside the alveolar bone/gums
-          roots.position.y = isUpper ? -0.04 : 0.04;
-          tooth.add(roots);
 
           if (isUpper && i === 8) {
             crown.material = enamel.clone();
-            crown.material.emissive = new THREE.Color(0x1f4f42);
-            crown.material.emissiveIntensity = 0.35;
+            crown.material.emissive = new THREE.Color(0x134e4a);
+            crown.material.emissiveIntensity = 0.22;
             this.heroTooth = tooth;
             this.heroBasePos = tooth.position.clone();
           }
-          this.oral.add(tooth);
+          targetGroup.add(tooth);
         }
       }
 
+      // Hard palate (roof of upper jaw)
       const palate = new THREE.Mesh(
-        new THREE.SphereGeometry(1.65, 28, 18),
-        new THREE.MeshPhysicalMaterial({ color: 0xaa5564, roughness: 0.52, clearcoat: 0.5, side: THREE.DoubleSide })
+        new THREE.SphereGeometry(1.0, 32, 20),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xc95a5c,
+          roughness: 0.45,
+          clearcoat: 0.55,
+          side: THREE.DoubleSide
+        })
       );
-      palate.scale.set(1.02, 0.30, 0.85);
-      palate.position.set(0, 0.60, -0.6);
-      this.oral.add(palate);
+      palate.scale.set(0.86, 0.26, 0.96);
+      palate.position.set(0, 0.54, 0.08);
+      this.upperJaw.add(palate);
 
-      // Tongue on the lower arch floor
-      const tongue = new THREE.Mesh(
-        new THREE.SphereGeometry(1.12, 28, 18),
-        new THREE.MeshPhysicalMaterial({ color: 0xc26572, roughness: 0.58, clearcoat: 0.65, clearcoatRoughness: 0.28 })
+      // Posterior oral wall / pharynx connecting upper and lower arches cleanly
+      const throat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 0.88, 0.88, 24, 1, true, Math.PI * 0.65, Math.PI * 0.70),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xb64b4e,
+          roughness: 0.52,
+          clearcoat: 0.45,
+          side: THREE.DoubleSide
+        })
       );
-      tongue.scale.set(0.95, 0.26, 1.10);
-      tongue.position.set(0, -0.60, -0.35);
-      this.oral.add(tongue);
+      throat.position.set(0, 0.10, -0.25);
+      this.upperJaw.add(throat);
+
+      // Sculpted tongue with central sulcus attached to lower jaw
+      const tongue = createTongueMesh();
+      tongue.position.set(0, -0.34, 0.08);
+      this.lowerJaw.add(tongue);
 
       // Interactive procedure FX meshes (socket/cavity, implant fixture, gauze, gutta-percha, spray)
       this.fxGroup = new THREE.Group();
@@ -701,7 +813,7 @@
         new THREE.BoxGeometry(2.4, 0.08, 0.55),
         new THREE.MeshStandardMaterial({ color: 0x344d59, metalness: 0.3, roughness: 0.55 })
       );
-      tray.position.set(0, -1.35, 0.85);
+      tray.position.set(0, -1.65, 0.85);
       this.oral.add(tray);
       this.trayItems = {};
       PROCEDURES[this.procedureId].tools.forEach((id, i) => {
@@ -710,7 +822,7 @@
           new THREE.MeshStandardMaterial({ color: toolColour(id), metalness: 0.5, roughness: 0.4 })
         );
         item.rotation.z = Math.PI / 2;
-        item.position.set(-0.85 + i * 0.33, -1.26, 0.85);
+        item.position.set(-0.85 + i * 0.33, -1.56, 0.85);
         item.userData.toolId = id;
         this.oral.add(item);
         this.trayItems[id] = item;
@@ -727,6 +839,15 @@
       this.mount.querySelector('#sim-exit').addEventListener('click', () => this.onExit(), { signal });
       this.mount.querySelector('#sim-finish').addEventListener('click', () => this._finish(), { signal });
       this.mount.querySelector('#sim-return').addEventListener('click', () => this._unequip(true), { signal });
+      const jawBtn = this.mount.querySelector('#sim-jaw-toggle');
+      if (jawBtn) {
+        jawBtn.addEventListener('click', () => {
+          this.mouthOpen = !this.mouthOpen;
+          this.targetJawAngle = this.mouthOpen ? 0.56 : 0.02;
+          jawBtn.textContent = this.mouthOpen ? '👄 Close mouth' : '👄 Open mouth';
+          this.lastActionAt = performance.now();
+        }, { signal });
+      }
       this.mount.querySelectorAll('.view-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.mount.querySelectorAll('.view-btn').forEach((b) => b.classList.remove('active'));
@@ -1211,6 +1332,10 @@
       const now = performance.now();
       const dt = Math.min(0.08, (now - this.lastFrame) / 1000);
       this.lastFrame = now;
+      if (this.jawPivot) {
+        this.jawAngle += (this.targetJawAngle - this.jawAngle) * 0.12;
+        this.jawPivot.rotation.x = this.jawAngle;
+      }
       this._updateCamera();
       this._updatePointerWorld();
       this._updateTool();

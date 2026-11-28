@@ -39,7 +39,9 @@ body { font-size: 14px; }
 .btn.subtle { background: #123a3b; color: #8ff2e2; }
 .btn.primary { background: #16a89e; }
 .btn.primary:hover:not(:disabled) { background: #12978e; }
-.canvas-wrap { height: 646px; border-color: #1d3a46; }
+.btn.jaw-btn { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; font-weight: 700; }
+.btn.jaw-btn:hover { background: #fde68a; color: #92400e; }
+.canvas-wrap { height: 646px; border-color: #d5e2e8; background: #eff3f6; }
 .sim-eval-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(4, 15, 20, .72); backdrop-filter: blur(3px); z-index: 20; }
 .sim-eval-card { background: #102530; border: 1px solid #1d3a46; border-radius: 16px; padding: 26px 34px; text-align: center; color: #e8f4f6; }
 .sim-eval-card h3 { margin: 14px 0 4px; color: #e8f4f6; }
