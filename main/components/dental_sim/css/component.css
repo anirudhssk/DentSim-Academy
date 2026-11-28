@@ -1,0 +1,83 @@
+/* Streamlit component skin: dark clinical lab that matches the app shell. */
+html, body { background: #07131a !important; color: #e8f4f6; }
+body { font-size: 14px; }
+.sim-shell { max-width: none; padding: 10px 14px 18px; }
+.sim-header { margin-bottom: 10px; }
+.sim-header h2 { color: #eefafb; font-size: 21px; }
+.sim-header p { color: #8fb0ba; }
+.sim-eyebrow { color: #43dcc9; }
+.sim-timer { background: #0f2029; border-color: #1e3a46; color: #e8f4f6; }
+.sim-panel { background: linear-gradient(180deg, #102530, #0d1e27); border-color: #1d3a46; color: #dceff3; box-shadow: none; max-height: 646px; }
+.sim-panel h3 { color: #7fe6d8; }
+.panel-note, .feed-empty, .step-item small { color: #8fb0ba; }
+.tool-card { background: #0a1a22; border-color: #1d3a46; }
+.tool-card:hover { background: #122b35; border-color: #43dcc9; }
+.tool-card.equipped { background: #123a3b; border-color: #43dcc9; }
+.tool-copy strong { color: #e8f4f6; }
+.tool-copy small { color: #8fb0ba; }
+.view-btn { background: #0a1a22; border-color: #1d3a46; color: #cfe4e9; }
+.view-btn.active { background: #18a99f; border-color: #18a99f; color: #fff; }
+.step-instruction { background: #0c2c31; }
+.step-instruction p { color: #c9f5ed; }
+.step-instruction small { color: #7fb7b1; }
+.step-item { color: #dceff3; }
+.step-item.current { background: #13333a; }
+.step-item.upcoming { opacity: .5; }
+.step-index { background: #17323d; color: #9fc0c8; }
+.step-item.current .step-index { background: #18a99f; color: #fff; }
+.step-item.done .step-index { background: #123f35; color: #62e0b7; }
+.step-item small { color: #8fb0ba; }
+.warn-item { background: #3a2c14; color: #ffe7b8; border-left-color: #e0a53a; }
+.warn-item.danger { background: #3d1c20; color: #ffc7c7; border-left-color: #e46b6b; }
+.warn-item button { background: #e8f4f6; color: #0c202b; }
+.warn-item em { color: #b9d2d9; }
+.live-metrics { border-top-color: #1d3a46; }
+.live-metrics div { color: #8fb0ba; }
+.live-metrics strong { color: #e8f4f6; }
+.btn.ghost { background: #0f2029; color: #e8f4f6; border-color: #1e3a46; }
+.btn.ghost:hover { border-color: #43dcc9; color: #43dcc9; }
+.btn.subtle { background: #123a3b; color: #8ff2e2; }
+.btn.primary { background: #16a89e; }
+.btn.primary:hover:not(:disabled) { background: #12978e; }
+.canvas-wrap { height: 646px; border-color: #1d3a46; }
+.sim-eval-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(4, 15, 20, .72); backdrop-filter: blur(3px); z-index: 20; }
+.sim-eval-card { background: #102530; border: 1px solid #1d3a46; border-radius: 16px; padding: 26px 34px; text-align: center; color: #e8f4f6; }
+.sim-eval-card h3 { margin: 14px 0 4px; color: #e8f4f6; }
+.sim-eval-card p { margin: 0; color: #8fb0ba; font-size: 12px; }
+.sim-eval-spinner { width: 34px; height: 34px; margin: 0 auto; border-radius: 50%; border: 3px solid #1d3a46; border-top-color: #43dcc9; animation: simspin .8s linear infinite; }
+@keyframes simspin { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .sim-shell { padding: 8px 10px 10px; }
+  .sim-header { margin-bottom: 6px; gap: 8px; }
+  .sim-header h2 { font-size: 18px; margin: 0; }
+  .sim-header p, .sim-eyebrow { display: none; }
+  .sim-header-right { gap: 6px; }
+  .sim-header-right .btn { padding: 6px 9px; font-size: 11px; }
+  .sim-timer { padding: 5px 8px; font-size: 12px; }
+  .sim-grid { display: flex; flex-direction: column; gap: 8px; }
+  .sim-carrier { order: 1; padding: 8px 10px; max-height: none; }
+  .sim-carrier h3, .sim-carrier .panel-note, .sim-carrier .view-buttons { display: none; }
+  .sim-carrier h3.mt { display: none; }
+  .sim-carrier #sim-return { margin-top: 6px; padding: 5px 8px; font-size: 11px; }
+  .sim-stage { order: 2; }
+  .sim-guide { order: 3; padding: 10px 12px; max-height: 214px; overflow-y: auto; }
+  .sim-guide > h3 { display: none; }
+  .tool-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; margin: 4px 0; gap: 6px; }
+  .tool-card { min-width: 142px; padding: 5px 7px; }
+  .tool-icon { width: 26px; height: 26px; font-size: 14px; }
+  .tool-copy strong { font-size: 11px; }
+  .tool-copy small { display: none; }
+  .canvas-wrap { height: 430px; }
+  .step-instruction { margin: 4px 0 6px; padding: 8px 9px; }
+  .step-instruction p { font-size: 11.5px; }
+  .step-instruction small { display: none; }
+  .step-list { gap: 2px; }
+  .step-item { padding: 4px 5px; }
+  .live-metrics { display: none; }
+  .warning-feed { margin-top: 4px; }
+}
+@media (max-width: 600px) {
+  .canvas-wrap { height: 390px; }
+}
+
