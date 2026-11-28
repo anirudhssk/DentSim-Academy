@@ -135,75 +135,103 @@ def render_auth() -> None:
 
         # ── Create account tab ────────────────────────────────────────────
         with signup_tab:
-            st.markdown(
-                f"""
-                <div style="margin:10px 0 18px;">
-                  <div style="font-size:22px;font-weight:800;color:#0f2b35;letter-spacing:-.025em;">
-                    Create your account
-                  </div>
-                  <div style="font-size:13px;color:#5d7f8c;margin-top:3px;">
-                    {"Register with the student ID your mentor will use to find you."
-                     if role == "student" else
-                     "Register and send a mentorship request to a student ID."}
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            with st.form("signup_form", clear_on_submit=False):
-                if role == "student":
-                    student_id = st.text_input(
-                        "Student ID", placeholder="STU-1003", key="su_student_id"
-                    )
-                else:
-                    student_id = st.text_input(
-                        "Student ID you mentor",
-                        placeholder="STU-1001",
-                        key="su_target_student",
-                    )
-                name = st.text_input(
-                    "Full name", placeholder="Your name", key=f"su_name_{role}"
+            created_student = st.session_state.get("created_student_user")
+            if role == "student" and created_student:
+                st.markdown(
+                    f"""
+                    <div class="ds-card" style="padding:22px;border:1.5px solid #0d9488;background:#f0fbfa;margin-top:8px;">
+                      <div class="ds-eyebrow">ACCOUNT CREATED</div>
+                      <div style="font-size:20px;font-weight:800;color:#0f2b35;margin:6px 0 4px;">
+                        Welcome, {esc(created_student['name'])}!
+                      </div>
+                      <p style="font-size:13px;color:#5d7f8c;margin-bottom:14px;">
+                        Your unique Student ID has been generated. Share this ID with your mentor so they can add you under their surveillance.
+                      </p>
+                      <div style="background:#ffffff;border:1.5px dashed #0d9488;border-radius:12px;padding:14px;text-align:center;">
+                        <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5d7f8c;font-weight:700;">
+                          Your Student ID
+                        </div>
+                        <div style="font-size:28px;font-weight:900;color:#0d9488;letter-spacing:.04em;margin-top:4px;">
+                          {esc(created_student['student_id'])}
+                        </div>
+                      </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
-                email = st.text_input(
-                    "Email", placeholder="you@example.com", key=f"su_email_{role}"
+                st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
+                if st.button("Continue to workspace →", type="primary", use_container_width=True):
+                    st.session_state.pop("created_student_user", None)
+                    _finish_login(created_student)
+            else:
+                st.markdown(
+                    f"""
+                    <div style="margin:10px 0 18px;">
+                      <div style="font-size:22px;font-weight:800;color:#0f2b35;letter-spacing:-.025em;">
+                        Create your account
+                      </div>
+                      <div style="font-size:13px;color:#5d7f8c;margin-top:3px;">
+                        {"Your unique Student ID will be generated automatically after account creation."
+                         if role == "student" else
+                         "Register and send a mentorship request to a student ID."}
+                      </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
-                password = st.text_input(
-                    "Password",
-                    type="password",
-                    placeholder="At least 6 characters",
-                    key=f"su_password_{role}",
-                )
-                submitted = st.form_submit_button(
-                    "Create account →",
-                    type="primary",
-                    use_container_width=True,
-                )
-
-            if submitted:
-                user, error = db.create_user(
-                    role=role,
-                    name=name,
-                    email=email,
-                    password=password,
-                    student_id=student_id,
-                )
-                if error:
-                    st.error(error)
-                elif user:
+                with st.form("signup_form", clear_on_submit=False):
                     if role == "mentor":
-                        ok, message = db.create_mentor_request(user["id"], student_id)
-                        if ok:
-                            st.success(f"Account created. {message}")
-                        else:
-                            db.notify(
-                                user["id"],
-                                f"No student with ID {student_id.strip().upper()} was found. Use Add student once they register.",
-                                "info",
-                            )
-                            st.info(f"Account created. {message} You can use Add student later.")
+                        student_id = st.text_input(
+                            "Student ID you mentor",
+                            placeholder="STU-1001",
+                            key="su_target_student",
+                        )
                     else:
-                        st.success("Account created. Signing you in…")
-                    _finish_login(user)
+                        student_id = None
+                    name = st.text_input(
+                        "Full name", placeholder="Your name", key=f"su_name_{role}"
+                    )
+                    email = st.text_input(
+                        "Email", placeholder="you@example.com", key=f"su_email_{role}"
+                    )
+                    password = st.text_input(
+                        "Password",
+                        type="password",
+                        placeholder="At least 6 characters",
+                        key=f"su_password_{role}",
+                    )
+                    submitted = st.form_submit_button(
+                        "Create account →",
+                        type="primary",
+                        use_container_width=True,
+                    )
+
+                if submitted:
+                    user, error = db.create_user(
+                        role=role,
+                        name=name,
+                        email=email,
+                        password=password,
+                        student_id=student_id,
+                    )
+                    if error:
+                        st.error(error)
+                    elif user:
+                        if role == "mentor":
+                            ok, message = db.create_mentor_request(user["id"], student_id)
+                            if ok:
+                                st.success(f"Account created. {message}")
+                            else:
+                                db.notify(
+                                    user["id"],
+                                    f"No student with ID {student_id.strip().upper()} was found. Use Add student once they register.",
+                                    "info",
+                                )
+                                st.info(f"Account created. {message} You can use Add student later.")
+                            _finish_login(user)
+                        else:
+                            st.session_state.created_student_user = user
+                            st.rerun()
 
     st.markdown("</div>", unsafe_allow_html=True)
     st.markdown(

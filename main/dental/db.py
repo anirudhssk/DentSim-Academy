@@ -172,6 +172,25 @@ def find_student_by_student_id(student_id: str) -> dict[str, Any] | None:
         )
 
 
+def generate_student_id() -> str:
+    """Generate the next unique STU-XXXX student ID."""
+    with closing(_connect()) as conn:
+        rows = conn.execute(
+            "SELECT student_id FROM users WHERE role = 'student' AND student_id LIKE 'STU-%'"
+        ).fetchall()
+    max_num = 1000
+    for row in rows:
+        code = (row["student_id"] or "").strip().upper()
+        suffix = code.removeprefix("STU-")
+        if suffix.isdigit():
+            max_num = max(max_num, int(suffix))
+    candidate = f"STU-{max_num + 1}"
+    while find_student_by_student_id(candidate):
+        max_num += 1
+        candidate = f"STU-{max_num + 1}"
+    return candidate
+
+
 def create_user(
     *, role: str, name: str, email: str, password: str, student_id: str | None = None
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -187,13 +206,15 @@ def create_user(
         return None, "Enter a valid email address."
     if len(password) < 6:
         return None, "Password must be at least 6 characters."
-    if role == "student" and not student_id:
-        return None, "A student ID is required."
 
     if find_user_by_email(email, role):
         return None, "An account with that email already exists for this role."
-    if role == "student" and find_student_by_student_id(student_id):
-        return None, "That student ID is already registered."
+
+    if role == "student":
+        if not student_id:
+            student_id = generate_student_id()
+        elif find_student_by_student_id(student_id):
+            return None, "That student ID is already registered."
 
     with closing(_connect()) as conn:
         cur = conn.execute(
@@ -210,6 +231,13 @@ def create_user(
         )
         conn.commit()
         user_id = int(cur.lastrowid)
+
+    if role == "student" and student_id:
+        notify(
+            user_id,
+            f"Your Student ID is {student_id}. Share it with your mentor so they can add you.",
+            "info",
+        )
     return get_user(user_id), None
 
 
