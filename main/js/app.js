@@ -155,7 +155,7 @@
     const isSignup = mode === 'signup';
     viewRoot.innerHTML =
       '<div class="auth-page"><div class="auth-art">' +
-        '<div class="auth-art-inner"><span class="auth-glyph">🦷</span><h1>Practice the procedure.<br>Protect the patient.</h1>' +
+        '<div class="auth-art-inner"><span class="auth-glyph">🦷</span><h1>Practice the theprocedure.<br>Protect the patient.</h1>' +
         '<p>A measured virtual lab for dentistry students — four procedures, eleven performance signals and a Random Forest coach that tells you exactly where to improve.</p>' +
         '<div class="auth-features"><span>◉ Orbit & zoom into the gums</span><span>◉ Tool carrier & guided instruments</span><span>◉ Mentor-reviewed results</span></div></div></div>' +
         '<div class="auth-form-side"><div class="auth-card">' +

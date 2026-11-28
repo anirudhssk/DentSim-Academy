@@ -29,7 +29,7 @@ def render_auth() -> None:
             <div class="ds-auth-art">
               <div class="ds-auth-glyph">🦷</div>
               <div class="ds-eyebrow" style="margin-top:18px">DENTAL PROCEDURAL TRAINING</div>
-              <h1>Practice the procedure.<br/>Protect the patient.</h1>
+              <h1>Practice the the procedure.<br/>Protect the patient.</h1>
               <p>A measured virtual lab for dental students — four procedures, eleven performance signals
               and a Random Forest coach that shows you exactly where to improve before you touch a patient.</p>
               <div class="ds-auth-features">
