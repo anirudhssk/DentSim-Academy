@@ -505,6 +505,45 @@ div[data-testid="stForm"] {
 }
 [data-testid="stMetricLabel"] p { color: var(--muted) !important; }
 [data-testid="stMetricValue"]   { color: var(--ink) !important; }
+[data-testid="stMetricDelta"] {
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0 !important;
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+}
+[data-testid="stMetricDelta"][style*="rgb(255, 43, 43)"],
+[data-testid="stMetricDelta"]:has(svg[data-testid="stMetricDeltaIcon-Down"]) {
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fecaca !important;
+}
+[data-testid="stMetricDelta"] > div,
+[data-testid="stMetricDelta"] span {
+  color: inherit !important;
+}
+
+/* Selectbox dropdown & menus */
+[data-baseweb="popover"],
+[data-baseweb="menu"],
+[data-baseweb="menu"] li {
+  background: #ffffff !important;
+  color: #0f2b35 !important;
+}
+[data-baseweb="menu"] li:hover {
+  background: #f0fdfa !important;
+  color: #0f766e !important;
+}
+
+/* Toast notifications */
+[data-testid="stToast"] {
+  background: #ffffff !important;
+  color: #0f2b35 !important;
+  border: 1px solid var(--border) !important;
+}
+[data-testid="stToast"] * {
+  color: #0f2b35 !important;
+}
 
 .stTabs [data-baseweb="tab-list"] {
   gap: 4px;
@@ -529,7 +568,13 @@ div[data-testid="stExpander"] {
   border-radius: var(--radius) !important;
   box-shadow: var(--shadow-sm);
 }
-div[data-testid="stExpander"] summary { color: var(--ink) !important; }
+div[data-testid="stExpander"] summary,
+div[data-testid="stExpander"] summary *,
+div[data-testid="stExpander"] details,
+div[data-testid="stExpander"] p {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
 
 [data-testid="stDataFrame"] {
   border: 1px solid var(--border);
@@ -537,12 +582,64 @@ div[data-testid="stExpander"] summary { color: var(--ink) !important; }
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
-.stAlert { border-radius: var(--radius) !important; }
+
+/* Alert boxes (st.info / st.success / st.warning / st.error) — keep light bg + readable text */
+.stAlert,
+[data-testid="stAlert"] {
+  border-radius: var(--radius) !important;
+}
+.stAlert > div,
+[data-testid="stAlert"] > div {
+  background-color: #f0f9ff !important;
+  color: #0f2b35 !important;
+  border: 1px solid #bae6fd !important;
+  border-radius: var(--radius) !important;
+}
+.stAlert p,
+.stAlert span,
+.stAlert div,
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] div {
+  color: #0f2b35 !important;
+}
+
+/* Notification popover button (white) + popover body */
+[data-testid="stPopover"] > button,
+[data-testid="stPopover"] button {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #0f2b35 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: var(--radius-sm) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+[data-testid="stPopover"] > button:hover,
+[data-testid="stPopover"] button:hover {
+  background: #f8fafc !important;
+  border-color: var(--teal) !important;
+  color: var(--teal) !important;
+}
+[data-testid="stPopover"] > button * {
+  color: #0f2b35 !important;
+}
+[data-testid="stPopoverBody"],
+[data-testid="stPopoverBody"] > div {
+  background: #ffffff !important;
+  color: #0f2b35 !important;
+}
+[data-testid="stPopoverBody"] p,
+[data-testid="stPopoverBody"] span,
+[data-testid="stPopoverBody"] h4 {
+  color: #0f2b35 !important;
+}
 
 [data-testid="stVerticalBlockBorderWrapper"] > div {
   border-color: var(--border) !important;
   border-radius: var(--radius) !important;
-  background: var(--surface);
+  background: var(--surface) !important;
+  color: var(--ink) !important;
   box-shadow: var(--shadow-sm);
 }
 
