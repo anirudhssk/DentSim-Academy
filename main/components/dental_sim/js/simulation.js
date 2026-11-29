@@ -557,6 +557,7 @@
       this.progress = 0;
       this.overdrillTimer = 0;
       this.deviationSamples = [];
+      this.allDeviationSamples = [];
       this.cycleOut = false;
       this.dragStart = null;
       this.wrongDirectionFlagged = false;
@@ -971,6 +972,7 @@
       this.progress = 0;
       this.overdrillTimer = 0;
       this.deviationSamples = [];
+      this.allDeviationSamples = [];
       this.cycleOut = false;
       this.dragStart = null;
       this.wrongDirectionFlagged = false;
@@ -1105,8 +1107,10 @@
       const step = this.step;
       if (step.kind === 'ui') return;
       if (this.equipped !== step.tool) {
+        this.metrics.picks += 1;
         this._raiseWarning('Wrong instrument. Use ' + (TOOLS.find((t) => t.id === step.tool) || {}).name + ' for this step.', 'warn', 'wrongtool');
         if (step.kind === 'click' && step.id === 'deliver') this.metrics.highRisk += 1;
+        this._renderLive();
         return;
       }
       this.acting = true;
@@ -1138,13 +1142,15 @@
       const dt = Math.min(0.1, (now - (this.lastMoveAt || now)) / 1000);
       this.lastMoveAt = now;
       const speed = delta.length() / Math.max(dt, 0.016);
-      if (speed > 2.1 && now - this.metrics.lastPressureAt > 850) {
+      if (speed > 1.45 && now - this.metrics.lastPressureAt > 850) {
         this.metrics.pressure += 1;
         this.metrics.lastPressureAt = now;
         this._raiseWarning('Excessive pressure: pointer movement too fast.', 'danger', 'pressure');
+        this._renderLive();
       }
       if (step.kind === 'cycles') {
         const dist = this.pointerWorld.distanceTo(v3(step.target));
+        this.allDeviationSamples.push(dist * MM_PER_UNIT);
         if (step.id === 'luxate' && this.heroTooth) {
           this.heroTooth.rotation.z = Math.sin(now * 0.012) * 0.16;
         }
@@ -1192,6 +1198,7 @@
       const step = this.step;
       const dist = this.pointerWorld.distanceTo(v3(step.target));
       this.deviationSamples.push(dist * MM_PER_UNIT);
+      this.allDeviationSamples.push(dist * MM_PER_UNIT);
       if (dist <= step.tolerance) {
         this._completeStep();
       } else if (dist > step.tolerance * 2.2) {
@@ -1277,6 +1284,7 @@
       if (dist <= step.tolerance * 1.7) {
         this.progress += dt / step.holdSec;
         this.deviationSamples.push(dist * MM_PER_UNIT);
+        this.allDeviationSamples.push(dist * MM_PER_UNIT);
         const p = Math.min(1, this.progress);
         if ((step.id === 'pilot' || step.id === 'access') && this.cavityMesh) {
           this.cavityMesh.position.set(step.target.x, step.target.y, step.target.z);
@@ -1350,13 +1358,34 @@
     _finish() {
       if (this.finished) return;
       this.finished = true;
-      const avgDeviation = this.deviationSamples.length
-        ? this.deviationSamples.reduce((a, b) => a + b, 0) / this.deviationSamples.length
-        : 0;
+      const totalSteps = this.def.steps.length;
+      const completedSteps = this.stepLog.length;
+      const completionRatio = totalSteps ? completedSteps / totalSteps : 1;
+
+      if (completedSteps < totalSteps) {
+        const remaining = this.def.steps.slice(completedSteps);
+        remaining.forEach((s) => {
+          if (s.kind === 'ui') {
+            if (this.procedureId === 'anesthesia') this.metrics.missedCheck += 1;
+            else this.metrics.highRisk += 1;
+          }
+        });
+        if (this.procedureId === 'extraction' && this.metrics.extractionAt && !this.metrics.bleedingDelay) {
+          this.metrics.bleedingDelay = (performance.now() - this.metrics.extractionAt) / 1000;
+        }
+      }
+
+      const samples = this.allDeviationSamples.length ? this.allDeviationSamples : this.deviationSamples;
+      const avgDeviation = samples.length
+        ? samples.reduce((a, b) => a + b, 0) / samples.length
+        : (completionRatio < 1 ? 1.5 : 0);
       const totalWarnings = this.warnings.length;
       const acked = this.warnings.filter((w) => w.acked).length;
+      const rawAccuracy = this.metrics.picks
+        ? (this.metrics.correctPicks / this.metrics.picks) * 100
+        : (completionRatio === 1 ? 100 : 0);
       const features = {
-        instrument_selection_accuracy_pct: Math.round(this.metrics.picks ? (this.metrics.correctPicks / this.metrics.picks) * 100 : 100),
+        instrument_selection_accuracy_pct: Math.round(rawAccuracy * completionRatio),
         depth_deviation_mm_simulated: Math.round(avgDeviation * 100) / 100,
         overdrill_events_simulated: this.metrics.overdrill,
         pressure_violation_events_simulated: this.metrics.pressure,
@@ -1364,7 +1393,7 @@
         bleeding_control_delay_sec_simulated: Math.round(this.metrics.bleedingDelay * 10) / 10,
         hesitation_count: this.metrics.hesitation,
         tool_changes: this.metrics.toolChanges,
-        warning_ack_rate_pct: totalWarnings ? Math.round((acked / totalWarnings) * 100) : 100,
+        warning_ack_rate_pct: totalWarnings ? Math.round((acked / totalWarnings) * 100) : (completionRatio === 1 ? 100 : 0),
         procedure_time_sec: Math.round((performance.now() - this.clockStart) / 1000),
         high_risk_attempt: this.metrics.highRisk
       };

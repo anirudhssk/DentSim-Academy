@@ -293,19 +293,85 @@ def _generate_training_frame(n: int = 3200) -> pd.DataFrame:
         (over_drill >= 4) | (anesthesia_handling <= 4) | (warning_counter >= 6) | (bleeding_control <= 4)
     ).astype(int)
 
-    # Add deliberately poor and excellent cases so every band is represented.
-    worst_n, best_n = 140, 140
-    accuracy = np.concatenate([accuracy, rng.normal(22, 8, worst_n), rng.normal(99, 1.2, best_n)])
-    depth_dev = np.concatenate([depth_dev, rng.normal(2.1, 0.35, worst_n), rng.normal(0.12, 0.05, best_n)])
-    over_drill = np.concatenate([over_drill, rng.integers(3, 6, worst_n), np.zeros(best_n, dtype=int)])
-    pressure = np.concatenate([pressure, rng.integers(3, 8, worst_n), np.zeros(best_n)])
-    missed = np.concatenate([missed, rng.integers(1, 3, worst_n), np.zeros(best_n, dtype=int)])
-    bleed_delay = np.concatenate([bleed_delay, rng.normal(22, 5, worst_n), rng.normal(1.0, 0.6, best_n)])
-    hesitation = np.concatenate([hesitation, rng.integers(5, 11, worst_n), np.zeros(best_n)])
-    tool_changes = np.concatenate([tool_changes, rng.integers(10, 16, worst_n), rng.integers(2, 5, best_n)])
-    warning_ack = np.concatenate([warning_ack, rng.normal(25, 12, worst_n), rng.normal(99, 1.5, best_n)])
-    proc_time = np.concatenate([proc_time, rng.normal(430, 80, worst_n), rng.normal(110, 25, best_n)])
-    high_risk = np.concatenate([high_risk, np.ones(worst_n, dtype=int), np.zeros(best_n, dtype=int)])
+    # Add deliberately poor, early-exit/zero-accuracy, and excellent cases so every band (0-100) is well represented.
+    worst_n, early_n, poor_n, best_n = 260, 260, 420, 160
+    accuracy = np.concatenate([
+        accuracy,
+        rng.uniform(0, 25, worst_n),
+        rng.uniform(0, 25, early_n),
+        rng.uniform(15, 65, poor_n),
+        rng.normal(99, 1.2, best_n),
+    ])
+    depth_dev = np.concatenate([
+        depth_dev,
+        rng.uniform(1.2, 2.5, worst_n),
+        rng.uniform(1.0, 1.8, early_n),
+        rng.uniform(0.45, 1.6, poor_n),
+        rng.normal(0.12, 0.05, best_n),
+    ])
+    over_drill = np.concatenate([
+        over_drill,
+        rng.integers(2, 6, worst_n),
+        np.zeros(early_n, dtype=int),
+        rng.integers(0, 4, poor_n),
+        np.zeros(best_n, dtype=int),
+    ])
+    pressure = np.concatenate([
+        pressure,
+        rng.integers(2, 8, worst_n),
+        np.zeros(early_n),
+        rng.integers(0, 5, poor_n),
+        np.zeros(best_n),
+    ])
+    missed = np.concatenate([
+        missed,
+        rng.integers(1, 3, worst_n),
+        rng.integers(0, 2, early_n),
+        rng.integers(0, 2, poor_n),
+        np.zeros(best_n, dtype=int),
+    ])
+    bleed_delay = np.concatenate([
+        bleed_delay,
+        rng.uniform(10, 30, worst_n),
+        np.zeros(early_n),
+        rng.uniform(2, 16, poor_n),
+        rng.normal(1.0, 0.6, best_n),
+    ])
+    hesitation = np.concatenate([
+        hesitation,
+        rng.integers(3, 11, worst_n),
+        rng.integers(0, 2, early_n),
+        rng.integers(1, 6, poor_n),
+        np.zeros(best_n),
+    ])
+    tool_changes = np.concatenate([
+        tool_changes,
+        rng.integers(1, 16, worst_n),
+        np.zeros(early_n),
+        rng.integers(0, 12, poor_n),
+        rng.integers(2, 5, best_n),
+    ])
+    warning_ack = np.concatenate([
+        warning_ack,
+        rng.uniform(0, 35, worst_n),
+        np.zeros(early_n),
+        rng.uniform(0, 75, poor_n),
+        rng.normal(99, 1.5, best_n),
+    ])
+    proc_time = np.concatenate([
+        proc_time,
+        rng.uniform(20, 480, worst_n),
+        rng.uniform(1, 20, early_n),
+        rng.uniform(15, 360, poor_n),
+        rng.normal(110, 25, best_n),
+    ])
+    high_risk = np.concatenate([
+        high_risk,
+        rng.integers(1, 4, worst_n),
+        rng.integers(0, 2, early_n),
+        rng.integers(0, 3, poor_n),
+        np.zeros(best_n, dtype=int),
+    ])
 
     accuracy = np.clip(accuracy, 0, 100)
     depth_dev = np.clip(depth_dev, 0, 2.6)
@@ -330,7 +396,9 @@ def _generate_training_frame(n: int = 3200) -> pd.DataFrame:
         + 5.0 * (1 - np.minimum(high_risk / 3.0, 1))
         + rng.normal(0, 2.2, len(accuracy))
     )
-    score = np.clip(score, 0, 100)
+    # Prevent incomplete/zero-accuracy runs from scoring high due to 0-error defaults
+    acc_gate = np.where(accuracy < 50.0, 0.25 + 0.75 * (accuracy / 50.0), 1.0)
+    score = np.clip(score * acc_gate, 0, 100)
 
     frame = pd.DataFrame(
         {
