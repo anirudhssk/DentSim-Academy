@@ -20,8 +20,6 @@ def _finish_login(user: dict) -> None:
 
 
 def _demo_login(role: str, email: str, password: str = "demo1234") -> None:
-    st.session_state[f"login_email_{role}"] = email
-    st.session_state[f"login_password_{role}"] = password
     user, error = db.authenticate(email, password, role)
     if error:
         st.error(error)
