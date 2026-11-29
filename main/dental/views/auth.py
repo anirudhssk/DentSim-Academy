@@ -19,6 +19,16 @@ def _finish_login(user: dict) -> None:
     st.rerun()
 
 
+def _demo_login(role: str, email: str, password: str = "demo1234") -> None:
+    st.session_state[f"login_email_{role}"] = email
+    st.session_state[f"login_password_{role}"] = password
+    user, error = db.authenticate(email, password, role)
+    if error:
+        st.error(error)
+    elif user:
+        _finish_login(user)
+
+
 def render_auth() -> None:
     # ── Layout: dark art panel left · white form card right ──────────────
     st.markdown('<div class="ds-auth-wrap">', unsafe_allow_html=True)
@@ -125,13 +135,20 @@ def render_auth() -> None:
             st.markdown(
                 """
                 <div class="ds-demo">
-                  <strong>Demo accounts</strong>
+                  <strong>Quick demo login</strong>
                   <span>Student · student@dentlab.demo / demo1234</span>
                   <span>Mentor &nbsp;· mentor@dentlab.demo / demo1234</span>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+            demo_student_col, demo_mentor_col = st.columns(2, gap="small")
+            with demo_student_col:
+                if st.button("Demo Student", key="demo_login_student", width="stretch"):
+                    _demo_login("student", "student@dentlab.demo")
+            with demo_mentor_col:
+                if st.button("Demo Mentor", key="demo_login_mentor", width="stretch"):
+                    _demo_login("mentor", "mentor@dentlab.demo")
 
         # ── Create account tab ────────────────────────────────────────────
         with signup_tab:
