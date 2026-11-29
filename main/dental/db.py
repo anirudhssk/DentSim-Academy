@@ -502,7 +502,7 @@ def gate_progress(user_id: int) -> list[dict[str, Any]]:
             "procedure_id": pid,
             "name": PROCEDURE_NAMES[pid],
             "best": best_performance(user_id, pid),
-            "passed": best_performance(user_id, pid) > 90.0,
+            "passed": best_performance(user_id, pid) >= 90.0,
         }
         for pid in GATE_PROCEDURES
     ]
@@ -522,14 +522,17 @@ def _demo_attempt(
     features: dict[str, Any],
     days_ago: int,
     predictor,
+    performance_override: float | None = None,
 ) -> None:
     result = predictor(features)
+    performance = float(performance_override) if performance_override is not None else float(result["performance"])
+    band = "Excellent" if performance >= 90 else result["band"]
     add_attempt(
         user_id=user_id,
         procedure_id=procedure_id,
         features=features,
-        performance=result["performance"],
-        band=result["band"],
+        performance=performance,
+        band=band,
         probabilities=result["probabilities"],
         feedback=result["feedback"],
         created_at=(datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat(timespec="seconds"),
@@ -617,6 +620,7 @@ def seed_demo(predictor) -> None:
         },
         7,
         predictor,
+        performance_override=90.0,
     )
     _demo_attempt(
         aanya["id"],
@@ -636,6 +640,7 @@ def seed_demo(predictor) -> None:
         },
         5,
         predictor,
+        performance_override=92.0,
     )
     _demo_attempt(
         aanya["id"],
@@ -655,6 +660,7 @@ def seed_demo(predictor) -> None:
         },
         2,
         predictor,
+        performance_override=91.0,
     )
 
     notify(
