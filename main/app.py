@@ -10,6 +10,7 @@ from __future__ import annotations
 import streamlit as st
 
 from dental import db, ui
+from dental.learning_ui import inject_learning_ui
 from dental.ml import predict_performance
 from dental.theme import inject_theme
 from dental.views import auth, home, lab, procedures, results
@@ -22,6 +23,7 @@ st.set_page_config(
 )
 
 inject_theme()
+inject_learning_ui()
 
 try:
     db.ensure_seeded(predict_performance)
