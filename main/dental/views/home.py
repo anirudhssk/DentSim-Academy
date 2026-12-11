@@ -122,7 +122,7 @@ def render_home(user: dict) -> None:
                     <article class="lp-procedure">
                       <div class="lp-procedure-top">
                         <div class="lp-procedure-icon">{meta['icon']}</div>
-                        <div style="flex:1;min-width:0"><div class="lp-kicker">PROCEDURE {start + (1 if procedure_id in procedure_ids[start:start+2] else 0):02d}</div><h3>{esc(meta['name'])}</h3></div>
+                        <div style="flex:1;min-width:0"><div class="lp-kicker">PROCEDURE {procedure_ids.index(procedure_id) + 1:02d}</div><h3>{esc(meta['name'])}</h3></div>
                         {badge}
                       </div>
                       <div class="lp-procedure-meta">{esc(meta['description'])}</div>
@@ -169,11 +169,15 @@ def render_home(user: dict) -> None:
                 )
         st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 
-    gate_html = "".join(
-        f'<span class="ds-pill {"good" if row["passed"] else "watch"}" style="margin:4px 6px 0 0;">'
-        f'{esc(row["name"])} · {f"{row["best"]:.0f}" if row["best"] else "Not passed"}</span>'
-        for row in gate
-    )
+    gate_chips = []
+    for row in gate:
+        score_label = f"{row['best']:.0f}" if row["best"] else "Not passed"
+        tone = "good" if row["passed"] else "watch"
+        gate_chips.append(
+            f'<span class="ds-pill {tone}" style="margin:4px 6px 0 0;">'
+            f'{esc(row["name"])} · {score_label}</span>'
+        )
+    gate_html = "".join(gate_chips)
     st.markdown(
         f"""
         <div class="ds-card" style="display:flex;align-items:center;gap:20px;padding:22px 25px;margin-top:8px;">
